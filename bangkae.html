@@ -42,14 +42,14 @@
 
   <!-- TAB 1: คีย์ออเดอร์ -->
   <main id="tabKey" class="p-4 space-y-4">
-    <!-- แถบแจ้งเตือนเมื่ออยู่ในโหมดแก้ไขบิล -->
-    <div id="editModeBanner" class="hidden bg-blue-50 border border-blue-300 text-blue-800 p-3 rounded-xl flex justify-between items-center text-xs shadow-sm">
-      <div class="flex items-center gap-2">
-        <i data-lucide="edit-3" class="w-4 h-4 text-blue-600 shrink-0"></i>
-        <span>กำลังแก้ไขออเดอร์ของ: <b id="editModeCustName"></b></span>
+    <!-- แถบแจ้งเตือนเมื่อกำลังแก้ไขบิลเดิม -->
+    <div id="editingBanner" class="hidden bg-blue-50 border border-blue-300 text-blue-800 p-3 rounded-xl flex justify-between items-center text-xs shadow-sm">
+      <div class="flex items-center gap-2 font-bold">
+        <i data-lucide="edit-3" class="w-4 h-4 text-blue-600"></i>
+        <span>กำลังแก้ไขออเดอร์: <span id="editingOrderLabel"></span></span>
       </div>
-      <button onclick="clearCart()" class="px-2.5 py-1 bg-white border border-blue-200 text-blue-700 rounded-lg font-bold hover:bg-blue-100">
-        ยกเลิกแก้ไข
+      <button onclick="clearCart()" class="px-2.5 py-1 bg-white border border-blue-200 text-blue-700 rounded-lg font-semibold hover:bg-blue-100">
+        ยกเลิกการแก้
       </button>
     </div>
 
@@ -141,7 +141,6 @@
       </div>
     </div>
 
-    <!-- ตัวกรองวันที่ -->
     <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-3">
       <div class="flex justify-between items-center">
         <h3 class="font-bold text-gray-800 text-sm flex items-center gap-1">
@@ -164,38 +163,28 @@
       <input type="text" id="historySearchInput" oninput="renderHistoryAndSummary()" placeholder="ค้นหาตามชื่อลูกค้า หรือ Order ID..." class="w-full p-2.5 bg-gray-50 border rounded-lg text-xs">
     </div>
 
-    <!-- กล่องสรุปภาพรวม -->
     <div class="grid grid-cols-2 gap-3">
       <div class="bg-emerald-700 text-white p-4 rounded-xl shadow-sm">
-        <div class="text-xs text-emerald-100 font-medium">จำนวนลูกค้าที่สั่ง (ล่าสุด)</div>
-        <div id="summaryOrderCount" class="text-xl font-bold mt-1">0 ราย</div>
+        <div class="text-xs text-emerald-100 font-medium">ยอดขายรวมสุทธิ (ล่าสุด)</div>
+        <div id="summaryTotalRevenue" class="text-xl font-bold mt-1">0.00 ฿</div>
       </div>
       <div class="bg-teal-700 text-white p-4 rounded-xl shadow-sm">
-        <div class="text-xs text-teal-100 font-medium">รวมจำนวนสินค้าทั้งหมด</div>
-        <div id="summaryTotalQtyAll" class="text-xl font-bold mt-1">0 ห่อ</div>
+        <div class="text-xs text-teal-100 font-medium">จำนวนบิลที่สั่ง</div>
+        <div id="summaryOrderCount" class="text-xl font-bold mt-1">0 ราย</div>
       </div>
     </div>
 
-    <!-- ตารางสรุปรวมรายการลูกค้ารายคน (ไม่มีจำนวนเงิน) -->
-    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-2">
-      <div class="flex justify-between items-center">
-        <h4 class="font-bold text-gray-800 text-sm flex items-center gap-1.5">
-          <i data-lucide="table" class="w-4 h-4 text-emerald-600"></i> ตารางสรุปยอดสินค้ารายลูกค้า
-        </h4>
-        <span class="text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-semibold">ไม่แสดงจำนวนเงิน</span>
-      </div>
-      <p class="text-[11px] text-gray-400">* ยึดออเดอร์ล่าสุดของแต่ละลูกค้า (เลื่อนตารางซ้าย-ขวาเพื่อดูสินค้าแต่ละตัว)</p>
-      
-      <div id="customerSummaryTableWrapper" class="overflow-x-auto border rounded-xl">
-        <!-- ตารางจะถูกสร้างอัตโนมัติที่นี่ -->
-      </div>
-    </div>
-
-    <!-- รายการประวัติออเดอร์แต่ละบิล (กดแก้ไขได้) -->
-    <div class="space-y-2">
-      <h4 class="font-bold text-gray-800 text-sm flex items-center justify-between">
-        <span>ประวัติออเดอร์ทั้งหมด (กดแก้ไขได้)</span>
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+      <h4 class="font-bold text-gray-800 text-sm mb-1 flex items-center justify-between">
+        <span class="flex items-center gap-1"><i data-lucide="package-check" class="w-4 h-4 text-emerald-600"></i> สรุปจำนวนสินค้ารวมที่ต้องส่ง</span>
+        <span class="text-xs text-emerald-700 font-semibold">(ยึดออเดอร์ล่าสุด)</span>
       </h4>
+      <p class="text-[11px] text-gray-400 mb-2">* รวมกลุ่มชื่อสินค้าตัวย่อเดียวกัน และนับเฉพาะออเดอร์ล่าสุดของลูกค้ารายนั้นๆ (ไม่รวมใบวางบิล)</p>
+      <div id="summaryProductsMatrix" class="divide-y divide-gray-100 text-xs"></div>
+    </div>
+
+    <div class="space-y-3">
+      <h4 class="font-bold text-gray-800 text-sm">ประวัติออเดอร์ทั้งหมด</h4>
       <div id="historyListContainer" class="space-y-3"></div>
     </div>
   </main>
@@ -218,7 +207,7 @@
   <!-- Bottom Action Bar -->
   <div class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 shadow-lg flex gap-2 z-40">
     <button onclick="saveOrderLocal()" class="flex-1 py-3 bg-gray-800 hover:bg-gray-900 text-white font-bold rounded-xl flex justify-center items-center gap-1">
-      <i data-lucide="save" class="w-5 h-5"></i> บันทึกในเครื่อง
+      <i data-lucide="save" class="w-5 h-5"></i> บันทึกออเดอร์
     </button>
     <button onclick="syncOrderToGoogleSheets()" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex justify-center items-center gap-1">
       <i data-lucide="send" class="w-5 h-5"></i> ส่ง Google Sheets
@@ -340,6 +329,14 @@
       { name: "หมี่เตี่ยว", price: 60.0, visible: true }
     ];
 
+    const ITEM_GROUP_ALIAS = {
+      "ห่อส้ม.": "ห่อส้ม",
+      "น้ำ": "ญ.น้ำ",
+      "สดบัว": "สด",
+      "กล.": "ก.ล",
+      "ขวด": "ดองขวด"
+    };
+
     let currentOrderId = null;
     let products = [...DEFAULT_PRODUCTS];
     let cart = {};
@@ -413,12 +410,11 @@
       }
     }
 
-    // ==============================================
-    // ระบบจัดการแถว "วางบิลกริน"
-    // ==============================================
     function initDefaultBillingRows() {
       const today = document.getElementById("orderDateInput").value || new Date().toISOString().split('T')[0];
-      billingItems = [{ billDate: today, amount: "" }];
+      billingItems = [
+        { billDate: today, amount: "" }
+      ];
       renderBillingRows();
     }
 
@@ -478,9 +474,6 @@
       document.getElementById("billingTotalAmount").textContent = `${total.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} บาท`;
     }
 
-    // ==============================================
-    // ระบบสินค้าปกติ
-    // ==============================================
     function loadStoredProducts() {
       const stored = localStorage.getItem("PRODUCTS_BANGKAE_V1");
       if (stored) products = JSON.parse(stored);
@@ -604,7 +597,7 @@
     function clearCart() {
       cart = {};
       currentOrderId = null;
-      document.getElementById("editModeBanner").classList.add("hidden");
+      document.getElementById("editingBanner").classList.add("hidden");
       document.getElementById("customerSelect").value = "";
       initDefaultBillingRows();
       onCustomerChange();
@@ -613,19 +606,27 @@
     }
 
     // ==============================================
-    // ฟังก์ชันดึงออเดอร์จากประวัติกลับมาแก้ไข
+    // ฟังก์ชันแก้ไขรายการบิลจากหน้าประวัติ
     // ==============================================
-    function editOrderFromHistory(orderId) {
+    function editHistoryOrder(orderId) {
       const order = ordersHistory.find(o => o.orderId === orderId);
       if (!order) return;
 
       currentOrderId = order.orderId;
+
+      const banner = document.getElementById("editingBanner");
+      document.getElementById("editingOrderLabel").textContent = `${order.customerName} (${order.orderId})`;
+      banner.classList.remove("hidden");
+
       document.getElementById("orderDateInput").value = order.orderDate || new Date().toISOString().split('T')[0];
       document.getElementById("customerSelect").value = order.customerName;
       onCustomerChange();
 
       if (order.isBillingMode) {
-        billingItems = order.items.map(i => ({ billDate: i.billDate, amount: i.amount }));
+        billingItems = order.items.map(i => ({
+          billDate: i.billDate,
+          amount: i.amount
+        }));
         renderBillingRows();
       } else {
         cart = {};
@@ -636,13 +637,8 @@
         renderCart();
       }
 
-      // แสดงแถบแจ้งเตือนโหมดแก้ไข
-      document.getElementById("editModeCustName").textContent = order.customerName;
-      document.getElementById("editModeBanner").classList.remove("hidden");
-
-      // สลับกลับไปหน้าคีย์ออเดอร์และเลื่อนขึ้นบนสุด
-      switchTab('key');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      switchTab("key");
+      window.scrollTo({ top: 0, behavior: "smooth" });
       lucide.createIcons();
     }
 
@@ -657,7 +653,7 @@
       const selectedDate = document.getElementById("orderDateInput").value || new Date().toISOString().split('T')[0];
 
       if (!currentOrderId) {
-        currentOrderId = "BK-" + Date.now();
+        currentOrderId = "ORD-" + Date.now();
       }
 
       let orderObj = null;
@@ -759,7 +755,7 @@
     }
 
     // ==============================================
-    // ประวัติ & ตารางสรุปยอดรายลูกค้า (ไม่มีจำนวนเงิน)
+    // ประวัติ & สรุปยอด & ล้างออเดอร์
     // ==============================================
     function toggleBatchModal() {
       document.getElementById("batchDeleteModal").classList.toggle("hidden");
@@ -861,7 +857,7 @@
         renderCart();
       }
       currentOrderId = null;
-      document.getElementById("editModeBanner").classList.add("hidden");
+      document.getElementById("editingBanner").classList.add("hidden");
       alert(`ดึงรายการแม่แบบเดิมของ ${custName} เรียบร้อยแล้ว`);
     }
 
@@ -871,6 +867,16 @@
         ordersHistory = [];
         localStorage.removeItem("ORDERS_HISTORY_BANGKAE");
         renderHistoryAndSummary();
+      }
+    }
+
+    function toggleHistoryCardDetails(orderId) {
+      const detailBox = document.getElementById(`details-${orderId}`);
+      const iconEl = document.getElementById(`chevron-${orderId}`);
+      if (!detailBox) return;
+      detailBox.classList.toggle("hidden");
+      if (iconEl) {
+        iconEl.classList.toggle("rotate-180");
       }
     }
 
@@ -886,148 +892,105 @@
         return inDateRange && inSearch;
       });
 
-      // ยึดบิลล่าสุดของแต่ละลูกค้า (เฉพาะบิลสินค้า ไม่รวมวางบิล)
-      const latestProductOrderByCust = {};
+      const latestByCustomer = {};
       filtered.forEach(o => {
-        if (!o.isBillingMode && !latestProductOrderByCust[o.customerName]) {
-          latestProductOrderByCust[o.customerName] = o;
+        if (!latestByCustomer[o.customerName]) {
+          latestByCustomer[o.customerName] = o;
         }
       });
 
-      const latestOrders = Object.values(latestProductOrderByCust);
+      const latestOrders = Object.values(latestByCustomer);
+      const totalRev = latestOrders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
 
-      // รวบรวมรายชื่อสินค้าที่มีการสั่งซื้อทั้งหมดในช่วงเวลานั้น (เรียงตามลำดับสินค้าหลัก)
-      const activeProductsSet = new Set();
+      document.getElementById("summaryTotalRevenue").textContent = `${totalRev.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿`;
+      document.getElementById("summaryOrderCount").textContent = `${latestOrders.length} ราย`;
+
+      const productTotals = {};
       latestOrders.forEach(o => {
-        o.items.forEach(item => activeProductsSet.add(item.name));
-      });
-
-      const orderedProductCols = [];
-      products.forEach(p => {
-        if (activeProductsSet.has(p.name)) {
-          orderedProductCols.push(p.name);
-          activeProductsSet.delete(p.name);
-        }
-      });
-      activeProductsSet.forEach(name => orderedProductCols.push(name));
-
-      // คำนวณยอดรวมแต่ละคอลัมน์และยอดรวมทั้งหมด
-      const colTotals = {};
-      orderedProductCols.forEach(col => colTotals[col] = 0);
-      let grandTotalQty = 0;
-
-      latestOrders.forEach(o => {
+        if (o.isBillingMode) return;
         o.items.forEach(item => {
-          colTotals[item.name] = (colTotals[item.name] || 0) + item.qty;
-          grandTotalQty += item.qty;
+          const groupName = ITEM_GROUP_ALIAS[item.name] || item.name;
+          productTotals[groupName] = (productTotals[groupName] || 0) + item.qty;
         });
       });
 
-      document.getElementById("summaryOrderCount").textContent = `${latestOrders.length} ราย`;
-      document.getElementById("summaryTotalQtyAll").textContent = `${grandTotalQty.toLocaleString()} ห่อ`;
-
-      // สร้างตารางสรุปรวมรายลูกค้า (ไม่มีจำนวนเงิน)
-      const tableWrapper = document.getElementById("customerSummaryTableWrapper");
-      if (latestOrders.length === 0) {
-        tableWrapper.innerHTML = `<div class="p-6 text-center text-gray-400 text-xs">ยังไม่มีรายการสินค้าในช่วงวันที่เลือก</div>`;
+      const matrixContainer = document.getElementById("summaryProductsMatrix");
+      const prodKeys = Object.keys(productTotals);
+      if (prodKeys.length === 0) {
+        matrixContainer.innerHTML = `<div class="py-3 text-center text-gray-400">ไม่มีข้อมูลสินค้าในช่วงเวลานี้</div>`;
       } else {
-        let thProducts = orderedProductCols.map(col => 
-          `<th class="py-2.5 px-3 text-center font-bold text-gray-700 whitespace-nowrap border-l border-gray-200">${col}</th>`
-        ).join("");
-
-        let tbodyRows = latestOrders.map((o, idx) => {
-          const itemMap = {};
-          let custRowTotal = 0;
-          o.items.forEach(i => {
-            itemMap[i.name] = (itemMap[i.name] || 0) + i.qty;
-            custRowTotal += i.qty;
-          });
-
-          const shortCustName = o.customerName.replace(" (บิลสินค้า 3 ใบ)", "");
-          const rowBg = idx % 2 === 0 ? "bg-white" : "bg-gray-50/70";
-
-          let tdCells = orderedProductCols.map(col => {
-            const val = itemMap[col] || 0;
-            return val > 0
-              ? `<td class="py-2 px-3 text-center font-bold text-gray-900 border-l border-gray-100">${val}</td>`
-              : `<td class="py-2 px-3 text-center text-gray-300 border-l border-gray-100">-</td>`;
-          }).join("");
-
-          return `
-            <tr class="${rowBg} border-t border-gray-100 hover:bg-emerald-50/40">
-              <td class="py-2 px-3 font-bold text-gray-800 whitespace-nowrap sticky left-0 ${rowBg} z-10 border-r border-gray-200">${shortCustName}</td>
-              <td class="py-2 px-3 text-center font-extrabold text-emerald-700 bg-emerald-50/60 whitespace-nowrap">${custRowTotal}</td>
-              ${tdCells}
-            </tr>
-          `;
-        }).join("");
-
-        let tfootCells = orderedProductCols.map(col => 
-          `<td class="py-2.5 px-3 text-center font-extrabold text-emerald-900 border-l border-emerald-200">${colTotals[col].toLocaleString()}</td>`
-        ).join("");
-
-        tableWrapper.innerHTML = `
-          <table class="w-full text-xs border-collapse">
-            <thead>
-              <tr class="bg-gray-100 text-gray-700 border-b border-gray-200">
-                <th class="py-2.5 px-3 text-left font-bold whitespace-nowrap sticky left-0 bg-gray-100 z-20 border-r border-gray-200">ชื่อลูกค้า</th>
-                <th class="py-2.5 px-3 text-center font-extrabold text-emerald-800 bg-emerald-100/80 whitespace-nowrap">รวมยอด</th>
-                ${thProducts}
-              </tr>
-            </thead>
-            <tbody>
-              ${tbodyRows}
-            </tbody>
-            <tfoot>
-              <tr class="bg-emerald-100 border-t-2 border-emerald-300">
-                <td class="py-2.5 px-3 font-extrabold text-emerald-950 whitespace-nowrap sticky left-0 bg-emerald-100 z-20 border-r border-emerald-200">รวมทั้งหมด</td>
-                <td class="py-2.5 px-3 text-center font-extrabold text-emerald-950 bg-emerald-200 whitespace-nowrap">${grandTotalQty.toLocaleString()}</td>
-                ${tfootCells}
-              </tr>
-            </tfoot>
-          </table>
-        `;
+        matrixContainer.innerHTML = prodKeys.map(k => `
+          <div class="py-2.5 flex justify-between items-center">
+            <span class="font-medium text-gray-800">${k}</span>
+            <span class="font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">${productTotals[k].toLocaleString()} หน่วย</span>
+          </div>
+        `).join("");
       }
 
-      // รายการประวัติแต่ละบิล (เพิ่มปุ่มแก้ไข)
+      // รายการประวัติทั้งหมด (จัดหน้าตาเหมือนแบบในภาพ)
       const listContainer = document.getElementById("historyListContainer");
       if (filtered.length === 0) {
         listContainer.innerHTML = `<div class="bg-white p-6 rounded-xl text-center text-gray-400 text-xs">ไม่พบประวัติออเดอร์</div>`;
       } else {
         listContainer.innerHTML = filtered.map(o => {
           const statusBadge = o.syncStatus === "SUCCESS"
-            ? `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-bold">ส่งแล้ว</span>`
-            : `<span class="text-[10px] bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-bold">รอส่ง</span>`;
+            ? `<span class="text-xs bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold">ซิงก์แล้ว</span>`
+            : `<span class="text-xs bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-bold">รอซิงก์</span>`;
 
-          const itemsDesc = o.isBillingMode
-            ? o.items.map(i => `บิลวันที่ ${i.billDate} (${Number(i.amount).toLocaleString()}฿)`).join(", ")
-            : o.items.map(i => `${i.name} x${i.qty}`).join(", ");
-
-          const totalQtyBill = o.isBillingMode
-            ? `รวม ${o.totalAmount.toLocaleString()} บาท`
-            : `รวม ${o.items.reduce((s, i) => s + i.qty, 0)} ห่อ (${o.totalAmount.toLocaleString()} บาท)`;
+          const itemRowsHtml = o.isBillingMode
+            ? o.items.map(i => `
+                <div class="flex justify-between items-center text-xs py-1">
+                  <span class="text-gray-700 font-medium">บิลวันที่ ${i.billDate}</span>
+                  <span class="font-bold text-gray-900">${Number(i.amount).toLocaleString()} ฿</span>
+                </div>
+              `).join("")
+            : o.items.map(i => `
+                <div class="flex justify-between items-center text-xs py-1">
+                  <span class="text-gray-700 font-medium">${i.name} x ${i.qty}</span>
+                  <span class="font-bold text-gray-900">${(i.qty * i.price).toLocaleString()} ฿</span>
+                </div>
+              `).join("");
 
           return `
-            <div class="bg-white p-3.5 rounded-xl shadow-sm border border-gray-200 space-y-2">
-              <div class="flex justify-between items-start gap-2">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-3">
+              <!-- ส่วนหัวการ์ด -->
+              <div class="flex justify-between items-start">
                 <div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-bold text-sm text-gray-800">${o.customerName}</span>
-                    ${statusBadge}
-                  </div>
-                  <div class="text-[11px] text-gray-400 mt-0.5">${o.orderDate}</div>
+                  <div class="font-bold text-base text-gray-900">${o.customerName}</div>
+                  <div class="text-xs text-gray-400 mt-0.5">วันที่คีย์: ${o.orderDate} • ${o.orderId}</div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button onclick="editOrderFromHistory('${o.orderId}')" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold flex items-center gap-1">
-                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> แก้ไข
-                  </button>
-                  <button onclick="deleteSingleOrder('${o.orderId}')" class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
+                <div>${statusBadge}</div>
               </div>
-              <div class="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-lg leading-relaxed">${itemsDesc}</div>
-              <div class="text-right font-bold text-xs text-emerald-700">${totalQtyBill}</div>
+
+              <!-- แถวสรุปจำนวนรายการ + ยอดเงิน + ปุ่มดูรายการ -->
+              <div class="flex justify-between items-center text-xs pt-1">
+                <div>
+                  <span class="text-gray-600">${o.items.length} รายการ</span>
+                  <span class="text-gray-400 mx-1">•</span>
+                  <span class="font-bold text-emerald-700 text-sm">${o.totalAmount.toLocaleString()} บาท</span>
+                </div>
+                <button onclick="toggleHistoryCardDetails('${o.orderId}')" class="text-emerald-700 font-semibold flex items-center gap-1">
+                  <span>ดูรายการสินค้า</span>
+                  <i id="chevron-${o.orderId}" data-lucide="chevron-up" class="w-4 h-4 transition-transform"></i>
+                </button>
+              </div>
+
+              <!-- กล่องรายการสินค้าย่อย -->
+              <div id="details-${o.orderId}" class="bg-gray-50 p-3 rounded-xl border border-gray-100 divide-y divide-gray-200/60">
+                ${itemRowsHtml}
+              </div>
+
+              <!-- ปุ่ม 2 ปุ่มด้านล่างสุด: ลบออเดอร์นี้ (ลูกค้าหยุด) และ แก้ไขออเดอร์นี้ -->
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button onclick="deleteSingleOrder('${o.orderId}')" class="py-2.5 px-3 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 border border-red-100 active:scale-95 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4 shrink-0"></i>
+                  <span class="leading-tight text-center">ลบออเดอร์นี้ (ลูกค้าหยุด)</span>
+                </button>
+                <button onclick="editHistoryOrder('${o.orderId}')" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+                  <i data-lucide="edit-2" class="w-4 h-4 shrink-0"></i>
+                  <span class="leading-tight text-center">แก้ไขออเดอร์นี้</span>
+                </button>
+              </div>
             </div>
           `;
         }).join("");
@@ -1035,9 +998,6 @@
       }
     }
 
-    // ==============================================
-    // จัดการรายการสินค้า / ราคา / สลับแท็บ / ตั้งค่า
-    // ==============================================
     function renderGlobalPriceList() {
       const container = document.getElementById("globalPriceListContainer");
       container.innerHTML = products.map((p, idx) => `
