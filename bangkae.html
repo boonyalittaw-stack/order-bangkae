@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ระบบรับออเดอร์มือถือ - บางแค / มหาชัย</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans pb-28">
+
+  <!-- Header -->
+  <header class="bg-emerald-700 text-white p-4 sticky top-0 z-50 shadow-md flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-bold">รับออเดอร์สินค้า (บางแค / มหาชัย)</h1>
+      <p id="syncStatusBadge" class="text-xs text-emerald-200 flex items-center gap-1">
+        <span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span> พร้อมใช้งาน
+      </p>
+    </div>
+    <button onclick="openConfigModal()" class="p-2 hover:bg-emerald-800 rounded-lg">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-white border-b flex justify-around text-xs sm:text-sm font-medium sticky top-[60px] z-40 shadow-sm overflow-x-auto">
+    <button id="tabNavKey" onclick="switchTab('key')" class="py-3 px-3 text-emerald-700 border-b-2 border-emerald-700 flex items-center gap-1 whitespace-nowrap">
+      <i data-lucide="shopping-cart" class="w-4 h-4"></i> คีย์ออเดอร์
+    </button>
+    <button id="tabNavHistory" onclick="switchTab('history')" class="py-3 px-3 text-gray-500 border-b-2 border-transparent flex items-center gap-1 whitespace-nowrap">
+      <i data-lucide="history" class="w-4 h-4"></i> ประวัติ & สรุปยอด
+    </button>
+    <button id="tabNavPrice" onclick="switchTab('price')" class="py-3 px-3 text-gray-500 border-b-2 border-transparent flex items-center gap-1 whitespace-nowrap">
+      <i data-lucide="sliders" class="w-4 h-4"></i> จัดการรายการ/ราคา
+    </button>
+  </nav>
+
+  <!-- TAB 1: คีย์ออเดอร์ -->
+  <main id="tabKey" class="p-4 space-y-4">
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-3">
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">วันที่ระบุหัวบิล</label>
+        <input type="date" id="orderDateInput" class="w-full p-2.5 bg-gray-50 border rounded-lg font-medium text-sm text-gray-800 focus:ring-2 focus:ring-emerald-500 outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">เลือกชื่อลูกค้า</label>
+        <select id="customerSelect" onchange="onCustomerChange()" class="w-full p-3 bg-gray-50 border rounded-lg font-medium text-base text-gray-800 focus:ring-2 focus:ring-emerald-500 outline-none">
+          <option value="">-- เลือกลูกค้า --</option>
+        </select>
+        <div id="customerSideInfo" class="text-xs text-emerald-700 mt-1.5 font-medium hidden bg-emerald-50 p-2 rounded-lg border border-emerald-200"></div>
+      </div>
+
+      <button id="btnLoadTemplate" onclick="loadPreviousTemplate()" class="w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-lg flex items-center justify-center gap-1">
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i> ใช้รายการล่าสุดของลูกค้ารายนี้เป็นแม่แบบ
+      </button>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- โหมดปกติ: ค้นหาและเลือกรายการสินค้า -->
+    <!-- ============================================== -->
+    <div id="normalOrderSection" class="space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+        <label class="block text-xs font-semibold text-gray-500 mb-1">ค้นหารายการสินค้า</label>
+        <div class="relative">
+          <input type="text" id="itemSearchInput" oninput="renderProductCards()" placeholder="พิมพ์ชื่อสินค้า..." class="w-full p-3 pl-10 bg-gray-50 border rounded-lg text-base focus:ring-2 focus:ring-emerald-500 outline-none">
+          <i data-lucide="search" class="w-5 h-5 text-gray-400 absolute left-3 top-3.5"></i>
+        </div>
+      </div>
+
+      <div id="productListContainer" class="space-y-3"></div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mt-6">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-gray-800 flex items-center gap-1">
+            <i data-lucide="list-checks" class="w-5 h-5 text-emerald-600"></i> รายการที่เลือก (<span id="cartCount">0</span>/18)
+          </h3>
+          <button onclick="clearCart()" class="text-xs text-red-500 hover:text-red-700 flex items-center gap-1">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ล้างรายการ
+          </button>
+        </div>
+
+        <div id="cartItemsList" class="divide-y divide-gray-100 mb-4">
+          <div class="text-center py-6 text-gray-400 text-sm">ยังไม่มีรายการสินค้า</div>
+        </div>
+
+        <div class="border-t pt-3 flex justify-between items-center text-lg font-bold text-gray-900">
+          <span>ยอดรวมทั้งหมด</span>
+          <span id="cartTotalAmount" class="text-emerald-700">0.00 บาท</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- โหมดพิเศษ: วางบิลกริน (ใส่ช่องจำนวนเป็นวันที่ + ใส่ยอดเงินเอง) -->
+    <!-- ============================================== -->
+    <div id="billingOrderSection" class="hidden space-y-4">
+      <div class="bg-amber-50 p-4 rounded-xl shadow-sm border border-amber-300 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-amber-900 flex items-center gap-1.5 text-base">
+            <i data-lucide="file-text" class="w-5 h-5 text-amber-600"></i> ใบวางบิลคุณกริน
+          </h3>
+          <button onclick="addBillingRow()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg flex items-center gap-1 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มแถวบิล
+          </button>
+        </div>
+        <p class="text-xs text-amber-800">ระบุ <b>วันที่ของบิล</b> (ลงช่องรายการ) และ <b>ยอดเงิน</b> (ลงช่องจำนวนเงิน) ระบบจะคัดลอกลงฝั่งสำเนาให้ด้วยอัตโนมัติ</p>
+
+        <div id="billingRowsContainer" class="space-y-2.5 pt-1"></div>
+
+        <div class="border-t border-amber-200 pt-3 flex justify-between items-center text-lg font-bold text-amber-950">
+          <span>รวมเงินวางบิลทั้งสิ้น</span>
+          <span id="billingTotalAmount" class="text-amber-700">0.00 บาท</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TAB 2: ประวัติ & สรุปยอด -->
+  <main id="tabHistory" class="p-4 space-y-4 hidden">
+    <div class="bg-red-50 p-4 rounded-xl shadow-sm border border-red-200 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-red-800 text-sm flex items-center gap-1">
+          <i data-lucide="user-x" class="w-4 h-4 text-red-600"></i> เลือกติ๊กลูกค้าที่หยุด (ล้างหลายคน)
+        </h3>
+        <button onclick="toggleBatchModal()" class="px-3 py-1 bg-red-600 text-white font-bold text-xs rounded-lg flex items-center gap-1 shadow-sm hover:bg-red-700">
+          เปิดตารางเลือกชื่อลูกค้า
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-gray-800 text-sm flex items-center gap-1">
+          <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i> เลือกช่วงเวลาที่ต้องการดูสรุป
+        </h3>
+        <button onclick="clearAllHistoryPrompt()" class="text-xs text-red-500 hover:text-red-700 font-medium flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ล้างประวัติทั้งหมด
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">ตั้งแต่วันที่</label>
+          <input type="date" id="filterStartDate" onchange="renderHistoryAndSummary()" class="w-full p-2 border rounded-lg text-xs">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">ถึงวันที่</label>
+          <input type="date" id="filterEndDate" onchange="renderHistoryAndSummary()" class="w-full p-2 border rounded-lg text-xs">
+        </div>
+      </div>
+      <input type="text" id="historySearchInput" oninput="renderHistoryAndSummary()" placeholder="ค้นหาตามชื่อลูกค้า หรือ Order ID..." class="w-full p-2.5 bg-gray-50 border rounded-lg text-xs">
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div class="bg-emerald-700 text-white p-4 rounded-xl shadow-sm">
+        <div class="text-xs text-emerald-100 font-medium">ยอดขายรวมสุทธิ (ล่าสุด)</div>
+        <div id="summaryTotalRevenue" class="text-xl font-bold mt-1">0.00 ฿</div>
+      </div>
+      <div class="bg-teal-700 text-white p-4 rounded-xl shadow-sm">
+        <div class="text-xs text-teal-100 font-medium">จำนวนบิลที่สั่ง</div>
+        <div id="summaryOrderCount" class="text-xl font-bold mt-1">0 บิล</div>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+      <h4 class="font-bold text-gray-800 text-sm mb-1 flex items-center justify-between">
+        <span class="flex items-center gap-1"><i data-lucide="package-check" class="w-4 h-4 text-emerald-600"></i> สรุปจำนวนสินค้ารวมที่ต้องส่ง</span>
+        <span class="text-xs text-emerald-700 font-semibold">(ยึดออเดอร์ล่าสุด)</span>
+      </h4>
+      <p class="text-[11px] text-gray-400 mb-2">* นับเฉพาะบิลสินค้าล่าสุดของลูกค้ารายนั้นๆ (ไม่รวมใบวางบิล)</p>
+      <div id="summaryProductsMatrix" class="divide-y divide-gray-100 text-xs"></div>
+    </div>
+
+    <div class="space-y-2">
+      <h4 class="font-bold text-gray-800 text-sm">ประวัติออเดอร์ทั้งหมด</h4>
+      <div id="historyListContainer" class="space-y-3"></div>
+    </div>
+  </main>
+
+  <!-- TAB 3: จัดการรายการสินค้า / ลำดับ / ราคา -->
+  <main id="tabPrice" class="p-4 space-y-4 hidden">
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-gray-800">จัดการสินค้า หน้าคีย์ออเดอร์</h3>
+        <button onclick="addNewProductPrompt()" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg flex items-center gap-1">
+          <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มสินค้าใหม่
+        </button>
+      </div>
+      <p class="text-xs text-gray-500">สามารถเลื่อนลำดับ เปิด/ปิดการแสดงผลสินค้าหน้าคีย์ หรือแก้ไขราคากลางได้จากส่วนนี้</p>
+      
+      <div id="globalPriceListContainer" class="space-y-2"></div>
+    </div>
+  </main>
+
+  <!-- Bottom Action Bar -->
+  <div class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 shadow-lg flex gap-2 z-40">
+    <button onclick="saveOrderLocal()" class="flex-1 py-3 bg-gray-800 hover:bg-gray-900 text-white font-bold rounded-xl flex justify-center items-center gap-1">
+      <i data-lucide="save" class="w-5 h-5"></i> บันทึกในเครื่อง
+    </button>
+    <button onclick="syncOrderToGoogleSheets()" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl flex justify-center items-center gap-1">
+      <i data-lucide="send" class="w-5 h-5"></i> ส่ง Google Sheets
+    </button>
+  </div>
+
+  <!-- Modal สำหรับติ๊กเลือกลูกค้าหยุดหลายคน -->
+  <div id="batchDeleteModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-lg max-h-[85vh] p-5 rounded-2xl shadow-xl flex flex-col space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="text-base font-bold text-red-700 flex items-center gap-1">
+          <i data-lucide="user-x" class="w-5 h-5"></i> ตารางเลือกลูกค้าหยุด (ล้างหลายคน)
+        </h3>
+        <button onclick="toggleBatchModal()" class="text-gray-400 hover:text-gray-600 font-bold p-1">✕</button>
+      </div>
+
+      <div class="flex justify-between items-center bg-gray-50 p-2 rounded-lg text-xs">
+        <label class="flex items-center gap-2 font-semibold text-gray-700 cursor-pointer">
+          <input type="checkbox" id="selectAllCustCheckbox" onchange="toggleSelectAllCustomers(this.checked)" class="w-4 h-4 text-red-600 rounded">
+          เลือกทั้งหมด / ไม่เลือก
+        </label>
+        <span class="text-gray-500">เลือกแล้ว <span id="selectedCustCount" class="font-bold text-red-600">0</span> คน</span>
+      </div>
+
+      <div id="customerCheckboxList" class="flex-1 overflow-y-auto divide-y divide-gray-100 border rounded-lg p-2 text-sm"></div>
+
+      <div class="pt-2 flex justify-end gap-2 border-t">
+        <button onclick="toggleBatchModal()" class="px-4 py-2 bg-gray-100 text-gray-700 font-medium text-xs rounded-xl">ยกเลิก</button>
+        <button onclick="executeBatchDelete()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow">
+          ล้างออเดอร์ที่เลือกใน Google Sheets
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ตั้งค่า -->
+  <div id="configModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl space-y-4">
+      <h3 class="text-lg font-bold text-gray-800">ตั้งค่าการเชื่อมต่อ Google Sheets (บางแค.70)</h3>
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Web App URL (Google Apps Script)</label>
+        <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-3 border rounded-lg text-sm">
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfigModal()" class="px-4 py-2 text-gray-600 font-medium text-sm">ยกเลิก</button>
+        <button onclick="saveConfig()" class="px-4 py-2 bg-emerald-600 text-white font-medium text-sm rounded-lg">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // รายชื่อลูกค้าตามชีต "บางแค.70"
+    const CUSTOMERS = [
+      { name: "ป้าดา", sheet: "ป้าดา", type: "NORMAL" },
+      { name: "เจ้ต้อย จ่า", sheet: "เจ้ต้อย จ่า", type: "NORMAL" },
+      { name: "พี่นึก", sheet: "นึก", type: "NORMAL" },
+      { name: "พี่เก่ง", sheet: "พี่เก่ง", type: "NORMAL" },
+      { name: "เจ้ยุพา", sheet: "เจ้ยุพา", type: "NORMAL" },
+      { name: "ป้าม่วย (เฮียโอม)", sheet: "ป้าม่วย", type: "NORMAL" },
+      { name: "เจ้นี", sheet: "เจ้นี", type: "NORMAL" },
+      { name: "คุณกริน (บิลสินค้า 3 ใบ)", sheet: "กริน", type: "KARIN_3COPY" },
+      { name: "วางบิลกริน (ใส่วันที่ + ยอดเงิน)", sheet: "วางบิลกริน", type: "KARIN_BILLING" },
+      { name: "คุณนิก", sheet: "คุณนิก", type: "NORMAL" },
+      { name: "เจ้เงาะ", sheet: "เจ้เงาะ", type: "NORMAL" },
+      { name: "เจ้ศรี+แดง", sheet: "เจ้ศรี+แดง", type: "NORMAL" },
+      { name: "เจ้น้อย", sheet: "เจ้น้อย", type: "NORMAL" },
+      { name: "ฮ.ร่า", sheet: "ฮ.ร่า", type: "NORMAL" },
+      { name: "เจ้พา", sheet: "เจ้พา", type: "NORMAL" },
+      { name: "ธนวรรณ", sheet: "ธนวรรณ", type: "NORMAL" },
+      { name: "เจ้ติ๊ก", sheet: "เจ้ติ๊ก", type: "NORMAL" },
+      { name: "เจ้ตุ่ย", sheet: "เจ้ตุ่ย", type: "NORMAL" },
+      { name: "เจ้อ้อย", sheet: "เจ้อ้อย", type: "NORMAL" },
+      { name: "เจ้สำราญ", sheet: "เจ้สำราญ", type: "NORMAL" },
+      { name: "เจ้มอญ", sheet: "เจ้มอญ", type: "NORMAL" }
+    ];
+
+    // รายการสินค้าและราคาตามชีต "ฐานข้อมูล" (บางแค.70)
+    const DEFAULT_PRODUCTS = [
+      { name: "ล.สั้น", price: 28.0, visible: true },
+      { name: "ล.", price: 29.0, visible: true },
+      { name: "จั๊บ", price: 27.0, visible: true },
+      { name: "ผ.ไท", price: 28.0, visible: true },
+      { name: "ญ.บัว", price: 21.0, visible: true },
+      { name: "ญ.", price: 22.0, visible: true },
+      { name: "ห่อส้ม", price: 22.0, visible: true },
+      { name: "ห่อส้ม.", price: 21.0, visible: true },
+      { name: "หั่น 5", price: 22.0, visible: true },
+      { name: "น้ำ", price: 21.0, visible: true },
+      { name: "ญ.น้ำ", price: 22.0, visible: true },
+      { name: "ผ.ส้ม 5", price: 22.0, visible: true },
+      { name: "กลม", price: 39.0, visible: true },
+      { name: "แบน", price: 39.0, visible: true },
+      { name: "หยก", price: 40.0, visible: true },
+      { name: "เกี๊ยว", price: 42.0, visible: true },
+      { name: "พิเศษ", price: 46.0, visible: true },
+      { name: "สดบัว", price: 29.5, visible: true },
+      { name: "สด", price: 29.5, visible: true },
+      { name: "สด.ธง", price: 32.5, visible: true },
+      { name: "สด.ช", price: 29.0, visible: true },
+      { name: "กล.", price: 28.8, visible: true },
+      { name: "ก.ล", price: 29.0, visible: true },
+      { name: "ก.ญ", price: 26.0, visible: true },
+      { name: "วุ้น.ช", price: 23.0, visible: true },
+      { name: "วุ้น.ฟ้าใส", price: 23.0, visible: true },
+      { name: "ฟ้าใส", price: 23.5, visible: true },
+      { name: "นิ่ม", price: 12.0, visible: true },
+      { name: "เต้าหู้กล่อง", price: 37.0, visible: true },
+      { name: "ขาว", price: 9.5, visible: true },
+      { name: "ซ.แดง", price: 140.0, visible: true },
+      { name: "แก้ว", price: 50.0, visible: true },
+      { name: "ปืน.ล", price: 290.0, visible: true },
+      { name: "ปืน.ญ", price: 290.0, visible: true },
+      { name: "ท้อ.ล", price: 245.0, visible: true },
+      { name: "ไชโป้ว", price: 55.0, visible: true },
+      { name: "ท้อ.ญ", price: 245.0, visible: true },
+      { name: "ดองขวด", price: 85.0, visible: true },
+      { name: "ซ.เล็ก", price: 125.0, visible: true },
+      { name: "ขวด", price: 85.0, visible: true },
+      { name: "หมี่เจ", price: 38.0, visible: true },
+      { name: "เตี่ยวแพ็ค", price: 67.0, visible: true },
+      { name: "หมี่เตี่ยว", price: 60.0, visible: true }
+    ];
+
+    const ITEM_GROUP_ALIAS = {
+      "ห่อส้ม.": "ห่อส้ม",
+      "น้ำ": "ญ.น้ำ",
+      "สดบัว": "สด",
+      "กล.": "ก.ล",
+      "ขวด": "ดองขวด"
+    };
+
+    let currentOrderId = null;
+    let products = [...DEFAULT_PRODUCTS];
+    let cart = {};
+    let billingItems = []; // สำหรับวางบิลกริน [{ billDate: '2026-12-11', amount: '' }]
+    let ordersHistory = [];
+    let gasUrl = localStorage.getItem("GAS_BANGKAE_URL") || "";
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById("orderDateInput").value = today;
+      document.getElementById("filterStartDate").value = today;
+      document.getElementById("filterEndDate").value = today;
+
+      initCustomerDropdown();
+      loadStoredProducts();
+      loadStoredHistory();
+      renderProductCards();
+      renderCart();
+      initDefaultBillingRows();
+      renderGlobalPriceList();
+      renderHistoryAndSummary();
+      renderCustomerCheckboxList();
+      document.getElementById("gasUrlInput").value = gasUrl;
+      lucide.createIcons();
+    });
+
+    function initCustomerDropdown() {
+      const select = document.getElementById("customerSelect");
+      CUSTOMERS.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.name;
+        let label = c.name;
+        if (c.type === "KARIN_3COPY") label += " ★ (คัดลอก 3 ใบ)";
+        if (c.type === "KARIN_BILLING") label += " ★ (วางบิลพิเศษ)";
+        opt.textContent = label;
+        select.appendChild(opt);
+      });
+    }
+
+    function onCustomerChange() {
+      const name = document.getElementById("customerSelect").value;
+      const cust = CUSTOMERS.find(c => c.name === name);
+      const infoDiv = document.getElementById("customerSideInfo");
+      const normalSec = document.getElementById("normalOrderSection");
+      const billingSec = document.getElementById("billingOrderSection");
+
+      if (!cust) {
+        infoDiv.classList.add("hidden");
+        normalSec.classList.remove("hidden");
+        billingSec.classList.add("hidden");
+        return;
+      }
+
+      if (cust.type === "KARIN_BILLING") {
+        // สลับเป็นหน้ากรอกวางบิลกริน
+        infoDiv.innerHTML = `ชีตปลายทาง: <b>${cust.sheet}</b> [โหมดวางบิล: ใส่วันที่ในช่องแรก + ยอดเงินในช่องหลัง]`;
+        infoDiv.classList.remove("hidden");
+        normalSec.classList.add("hidden");
+        billingSec.classList.remove("hidden");
+        if (billingItems.length === 0) initDefaultBillingRows();
+        renderBillingRows();
+      } else if (cust.type === "KARIN_3COPY") {
+        infoDiv.innerHTML = `ชีตปลายทาง: <b>${cust.sheet}</b> [ระบบจะลงใบหลัก + คัดลอกจำนวนและสินค้าลงสำเนาใบที่ 3 ล่างซ้ายให้อัตโนมัติ]`;
+        infoDiv.classList.remove("hidden");
+        normalSec.classList.remove("hidden");
+        billingSec.classList.add("hidden");
+      } else {
+        infoDiv.innerHTML = `ชีตปลายทาง: <b>${cust.sheet}</b> [บิลเงินสดปกติ B11:C28]`;
+        infoDiv.classList.remove("hidden");
+        normalSec.classList.remove("hidden");
+        billingSec.classList.add("hidden");
+      }
+    }
+
+    // ==============================================
+    // ระบบจัดการแถว "วางบิลกริน"
+    // ==============================================
+    function initDefaultBillingRows() {
+      const today = document.getElementById("orderDateInput").value || new Date().toISOString().split('T')[0];
+      billingItems = [
+        { billDate: today, amount: "" }
+      ];
+      renderBillingRows();
+    }
+
+    function addBillingRow() {
+      if (billingItems.length >= 8) {
+        alert("ใบวางบิลใส่ได้สูงสุด 8 รายการครับ");
+        return;
+      }
+      const today = document.getElementById("orderDateInput").value || new Date().toISOString().split('T')[0];
+      billingItems.push({ billDate: today, amount: "" });
+      renderBillingRows();
+    }
+
+    function removeBillingRow(index) {
+      if (billingItems.length <= 1) {
+        billingItems[0].amount = "";
+      } else {
+        billingItems.splice(index, 1);
+      }
+      renderBillingRows();
+    }
+
+    function updateBillingField(index, field, value) {
+      billingItems[index][field] = value;
+      updateBillingTotal();
+    }
+
+    function renderBillingRows() {
+      const container = document.getElementById("billingRowsContainer");
+      container.innerHTML = "";
+
+      billingItems.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "bg-white p-3 rounded-xl border border-amber-200 flex items-center gap-2 shadow-sm";
+        row.innerHTML = `
+          <div class="flex-1">
+            <label class="block text-[10px] font-bold text-gray-500 mb-0.5">วันที่บิล (ช่องรายการ)</label>
+            <input type="date" value="${item.billDate}" onchange="updateBillingField(${idx}, 'billDate', this.value)" class="w-full p-2 border rounded-lg text-sm font-medium bg-gray-50">
+          </div>
+          <div class="flex-1">
+            <label class="block text-[10px] font-bold text-gray-500 mb-0.5">ยอดเงิน (บาท)</label>
+            <input type="number" step="0.01" inputmode="decimal" value="${item.amount}" placeholder="0.00" oninput="updateBillingField(${idx}, 'amount', this.value)" class="w-full p-2 border rounded-lg text-sm font-bold text-right text-amber-800 bg-amber-50/50">
+          </div>
+          <button onclick="removeBillingRow(${idx})" class="mt-4 p-2 text-red-500 hover:bg-red-50 rounded-lg">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        `;
+        container.appendChild(row);
+      });
+
+      updateBillingTotal();
+      lucide.createIcons();
+    }
+
+    function updateBillingTotal() {
+      const total = billingItems.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
+      document.getElementById("billingTotalAmount").textContent = `${total.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} บาท`;
+    }
+
+    // ==============================================
+    // ระบบสินค้าปกติ
+    // ==============================================
+    function loadStoredProducts() {
+      const stored = localStorage.getItem("PRODUCTS_BANGKAE_V1");
+      if (stored) products = JSON.parse(stored);
+    }
+
+    function saveStoredProducts() {
+      localStorage.setItem("PRODUCTS_BANGKAE_V1", JSON.stringify(products));
+    }
+
+    function loadStoredHistory() {
+      const stored = localStorage.getItem("ORDERS_HISTORY_BANGKAE");
+      if (stored) ordersHistory = JSON.parse(stored);
+    }
+
+    function renderProductCards() {
+      const search = document.getElementById("itemSearchInput").value.trim().toLowerCase();
+      const container = document.getElementById("productListContainer");
+      container.innerHTML = "";
+
+      const visibleProducts = products.filter(p => p.visible !== false);
+      const filtered = visibleProducts.filter(p => p.name.toLowerCase().includes(search));
+
+      filtered.forEach(p => {
+        const cartItem = cart[p.name] || { qty: 0, price: p.price };
+        const card = document.createElement("div");
+        card.className = "bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex justify-between items-center";
+        
+        card.innerHTML = `
+          <div>
+            <div class="font-bold text-base text-gray-800">${p.name}</div>
+            <div class="text-xs text-gray-500 mt-0.5">ราคา: <span class="font-semibold text-gray-700">${p.price}</span> บาท</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="updateQty('${p.name}', -10)" class="w-10 h-10 bg-gray-100 hover:bg-gray-200 active:scale-95 rounded-lg font-bold text-lg flex items-center justify-center">-</button>
+            <input type="number" pattern="[0-9]*" inputmode="numeric" value="${cartItem.qty || ''}" placeholder="0" onchange="setQty('${p.name}', this.value)" class="w-20 p-2 text-center border rounded-lg font-bold text-base bg-gray-50">
+            <button onclick="updateQty('${p.name}', 10)" class="w-10 h-10 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 active:scale-95 rounded-lg font-bold text-lg flex items-center justify-center">+</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateQty(name, delta) {
+      if (!cart[name]) {
+        const prod = products.find(p => p.name === name);
+        cart[name] = { qty: 0, price: prod ? prod.price : 0 };
+      }
+      cart[name].qty = Math.max(0, (cart[name].qty || 0) + delta);
+      if (cart[name].qty === 0) delete cart[name];
+      renderProductCards();
+      renderCart();
+    }
+
+    function setQty(name, val) {
+      const q = parseInt(val) || 0;
+      if (q <= 0) {
+        delete cart[name];
+      } else {
+        if (!cart[name]) {
+          const prod = products.find(p => p.name === name);
+          cart[name] = { qty: q, price: prod ? prod.price : 0 };
+        } else {
+          cart[name].qty = q;
+        }
+      }
+      renderProductCards();
+      renderCart();
+    }
+
+    function updatePriceOrder(name, newPrice) {
+      if (cart[name]) {
+        cart[name].price = parseFloat(newPrice) || 0;
+        renderCart();
+      }
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cartItemsList");
+      const keys = Object.keys(cart);
+      document.getElementById("cartCount").textContent = keys.length;
+
+      if (keys.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-gray-400 text-sm">ยังไม่มีรายการสินค้า</div>`;
+        document.getElementById("cartTotalAmount").textContent = "0.00 บาท";
+        return;
+      }
+
+      let total = 0;
+      container.innerHTML = "";
+
+      keys.forEach(name => {
+        const item = cart[name];
+        const lineTotal = item.qty * item.price;
+        total += lineTotal;
+
+        const row = document.createElement("div");
+        row.className = "py-3 flex flex-col gap-2";
+        row.innerHTML = `
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-gray-800">${name}</span>
+            <span class="font-bold text-emerald-700">${lineTotal.toLocaleString()} บาท</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1">
+              <span class="text-gray-500">จำนวน:</span>
+              <span class="font-semibold bg-gray-100 px-2 py-1 rounded">${item.qty}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-gray-500">ราคา/หน่วย:</span>
+              <input type="number" step="0.5" value="${item.price}" onchange="updatePriceOrder('${name}', this.value)" class="w-20 p-1 border rounded text-right font-medium text-gray-800 bg-yellow-50">
+            </div>
+            <button onclick="setQty('${name}', 0)" class="text-red-500 hover:text-red-700">ลบ</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      document.getElementById("cartTotalAmount").textContent = `${total.toLocaleString()} บาท`;
+    }
+
+    function clearCart() {
+      cart = {};
+      currentOrderId = null;
+      document.getElementById("customerSelect").value = "";
+      initDefaultBillingRows();
+      onCustomerChange();
+      renderProductCards();
+      renderCart();
+    }
+
+    // ==============================================
+    // บันทึกและส่งข้อมูลเข้า Google Sheets
+    // ==============================================
+    function saveOrderLocal() {
+      const custName = document.getElementById("customerSelect").value;
+      if (!custName) { alert("กรุณาเลือกลูกค้าก่อนบันทึกออเดอร์"); return false; }
+
+      const cust = CUSTOMERS.find(c => c.name === custName);
+      const selectedDate = document.getElementById("orderDateInput").value || new Date().toISOString().split('T')[0];
+
+      if (!currentOrderId) {
+        currentOrderId = "BK-" + Date.now();
+      }
+
+      let orderObj = null;
+
+      // กรณีวางบิลกริน
+      if (cust.type === "KARIN_BILLING") {
+        const validBills = billingItems.filter(b => b.billDate && parseFloat(b.amount) > 0);
+        if (validBills.length === 0) {
+          alert("กรุณากรอกวันที่บิลและยอดเงินอย่างน้อย 1 รายการ");
+          return false;
+        }
+        const total = validBills.reduce((sum, b) => sum + parseFloat(b.amount), 0);
+        orderObj = {
+          orderId: currentOrderId,
+          customerName: cust.name,
+          sheetName: cust.sheet,
+          isBillingMode: true,
+          items: validBills.map(b => ({
+            billDate: b.billDate,
+            amount: parseFloat(b.amount)
+          })),
+          totalAmount: total,
+          orderDate: selectedDate,
+          updatedAt: new Date().toISOString(),
+          syncStatus: "PENDING"
+        };
+      } else {
+        // กรณีบิลสินค้าปกติ และ คุณกริน 3 ใบ
+        const keys = Object.keys(cart);
+        if (keys.length === 0) { alert("กรุณาเลือกอย่างน้อย 1 รายการสินค้า"); return false; }
+        if (keys.length > 18) { alert("รายการสินค้าเกิน 18 รายการ"); return false; }
+
+        const itemsList = keys.map(k => ({ name: k, qty: cart[k].qty, price: cart[k].price }));
+        const total = itemsList.reduce((sum, i) => sum + (i.qty * i.price), 0);
+
+        orderObj = {
+          orderId: currentOrderId,
+          customerName: cust.name,
+          sheetName: cust.sheet,
+          isBillingMode: false,
+          items: itemsList,
+          totalAmount: total,
+          orderDate: selectedDate,
+          updatedAt: new Date().toISOString(),
+          syncStatus: "PENDING"
+        };
+      }
+
+      const existingIndex = ordersHistory.findIndex(o => o.orderId === currentOrderId);
+      if (existingIndex >= 0) {
+        ordersHistory[existingIndex] = orderObj;
+      } else {
+        ordersHistory.unshift(orderObj);
+      }
+
+      localStorage.setItem("ORDERS_HISTORY_BANGKAE", JSON.stringify(ordersHistory));
+      renderHistoryAndSummary();
+      return true;
+    }
+
+    async function syncOrderToGoogleSheets() {
+      if (!gasUrl) {
+        alert("กรุณาตั้งค่า Web App URL ของ Google Apps Script ก่อน (กดปุ่มรูปฟันเฟืองมุมขวาบน)");
+        openConfigModal();
+        return;
+      }
+
+      const saved = saveOrderLocal();
+      if (!saved) return;
+
+      const targetOrder = ordersHistory.find(o => o.orderId === currentOrderId);
+      if (!targetOrder) return;
+
+      const badge = document.getElementById("syncStatusBadge");
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-yellow-400 inline-block animate-ping"></span> กำลังส่งข้อมูล...`;
+
+      try {
+        const resp = await fetch(gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "saveOrder", order: targetOrder })
+        });
+        const res = await resp.json();
+
+        if (res.status === "success") {
+          targetOrder.syncStatus = "SUCCESS";
+          localStorage.setItem("ORDERS_HISTORY_BANGKAE", JSON.stringify(ordersHistory));
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span> ส่ง Google Sheets สำเร็จ`;
+          alert("ส่งข้อมูลไปยัง Google Sheets เรียบร้อยแล้ว!");
+          clearCart();
+        } else {
+          throw new Error(res.message);
+        }
+      } catch (err) {
+        targetOrder.syncStatus = "FAILED";
+        localStorage.setItem("ORDERS_HISTORY_BANGKAE", JSON.stringify(ordersHistory));
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span> ส่งไม่สำเร็จ`;
+        alert("เกิดข้อผิดพลาดในการส่งข้อมูล: " + err.message);
+      }
+      renderHistoryAndSummary();
+    }
+
+    // ==============================================
+    // ประวัติ & สรุปยอด & ล้างออเดอร์
+    // ==============================================
+    function toggleBatchModal() {
+      document.getElementById("batchDeleteModal").classList.toggle("hidden");
+    }
+
+    function renderCustomerCheckboxList() {
+      const container = document.getElementById("customerCheckboxList");
+      container.innerHTML = "";
+      CUSTOMERS.forEach(c => {
+        const row = document.createElement("label");
+        row.className = "flex items-center justify-between p-2 hover:bg-gray-50 cursor-pointer";
+        row.innerHTML = `
+          <span class="font-medium text-gray-800">${c.name}</span>
+          <input type="checkbox" value="${c.name}" class="cust-batch-checkbox w-4 h-4 text-red-600 rounded" onchange="updateSelectedCustCount()">
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function toggleSelectAllCustomers(checked) {
+      document.querySelectorAll('.cust-batch-checkbox').forEach(cb => cb.checked = checked);
+      updateSelectedCustCount();
+    }
+
+    function updateSelectedCustCount() {
+      const selected = document.querySelectorAll('.cust-batch-checkbox:checked');
+      document.getElementById("selectedCustCount").textContent = selected.length;
+    }
+
+    async function executeBatchDelete() {
+      const checkedBoxes = document.querySelectorAll('.cust-batch-checkbox:checked');
+      if (checkedBoxes.length === 0) {
+        alert("กรุณาเลือกชื่อลูกค้าที่ต้องการล้างอย่างน้อย 1 คน");
+        return;
+      }
+
+      const selectedNames = Array.from(checkedBoxes).map(cb => cb.value);
+      const targetCusts = CUSTOMERS.filter(c => selectedNames.includes(c.name));
+
+      if (!confirm(`ยืนยันล้างออเดอร์ใน Google Sheets สำหรับลูกค้าทั้ง ${selectedNames.length} คน ?`)) return;
+
+      ordersHistory = ordersHistory.filter(o => !selectedNames.includes(o.customerName));
+      localStorage.setItem("ORDERS_HISTORY_BANGKAE", JSON.stringify(ordersHistory));
+      renderHistoryAndSummary();
+
+      if (gasUrl) {
+        const badge = document.getElementById("syncStatusBadge");
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-yellow-400 inline-block animate-ping"></span> กำลังลบออเดอร์...`;
+        try {
+          await fetch(gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({ action: "batchDeleteOrders", customersList: targetCusts })
+          });
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span> ลบออเดอร์สำเร็จ`;
+        } catch (err) {}
+      }
+      alert("ล้างออเดอร์เรียบร้อยแล้ว!");
+      toggleBatchModal();
+    }
+
+    async function deleteSingleOrder(orderId) {
+      const order = ordersHistory.find(o => o.orderId === orderId);
+      if (!order) return;
+      if (!confirm(`ต้องการลบออเดอร์ของ "${order.customerName}" ?`)) return;
+
+      ordersHistory = ordersHistory.filter(o => o.orderId !== orderId);
+      localStorage.setItem("ORDERS_HISTORY_BANGKAE", JSON.stringify(ordersHistory));
+      renderHistoryAndSummary();
+
+      if (gasUrl) {
+        try {
+          await fetch(gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({ action: "deleteOrder", orderId: orderId, sheetName: order.sheetName })
+          });
+        } catch (err) {}
+      }
+      alert(`ลบออเดอร์ของ "${order.customerName}" เรียบร้อยแล้ว`);
+    }
+
+    function loadPreviousTemplate() {
+      const custName = document.getElementById("customerSelect").value;
+      if (!custName) { alert("กรุณาเลือกลูกค้าก่อน"); return; }
+      
+      const prevOrder = ordersHistory.find(o => o.customerName === custName);
+      if (!prevOrder) { alert("ไม่พบประวัติออเดอร์เดิมของลูกค้ารายนี้"); return; }
+
+      if (prevOrder.isBillingMode) {
+        billingItems = prevOrder.items.map(i => ({ billDate: i.billDate, amount: i.amount }));
+        renderBillingRows();
+      } else {
+        cart = {};
+        prevOrder.items.forEach(i => {
+          cart[i.name] = { qty: i.qty, price: i.price };
+        });
+        renderProductCards();
+        renderCart();
+      }
+      currentOrderId = null;
+      alert(`ดึงรายการแม่แบบเดิมของ ${custName} เรียบร้อยแล้ว`);
+    }
+
+    function clearAllHistoryPrompt() {
+      if (ordersHistory.length === 0) return;
+      if (confirm("ต้องการล้างประวัติออเดอร์ทั้งหมดบนโทรศัพท์เครื่องนี้?")) {
+        ordersHistory = [];
+        localStorage.removeItem("ORDERS_HISTORY_BANGKAE");
+        renderHistoryAndSummary();
+      }
+    }
+
+    function renderHistoryAndSummary() {
+      const startDate = document.getElementById("filterStartDate").value;
+      const endDate = document.getElementById("filterEndDate").value;
+      const search = document.getElementById("historySearchInput").value.trim().toLowerCase();
+
+      const filtered = ordersHistory.filter(o => {
+        const oDate = o.orderDate || o.updatedAt.split('T')[0];
+        const inDateRange = (!startDate || oDate >= startDate) && (!endDate || oDate <= endDate);
+        const inSearch = o.customerName.toLowerCase().includes(search) || o.orderId.toLowerCase().includes(search);
+        return inDateRange && inSearch;
+      });
+
+      // ยึดบิลล่าสุดของแต่ละลูกค้าในช่วงเวลานั้น
+      const latestByCustomer = {};
+      filtered.forEach(o => {
+        if (!latestByCustomer[o.customerName]) {
+          latestByCustomer[o.customerName] = o;
+        }
+      });
+
+      const latestOrders = Object.values(latestByCustomer);
+      const totalRev = latestOrders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+
+      document.getElementById("summaryTotalRevenue").textContent = `${totalRev.toLocaleString()} ฿`;
+      document.getElementById("summaryOrderCount").textContent = `${latestOrders.length} บิล`;
+
+      // สรุปจำนวนสินค้า (เฉพาะบิลปกติ ไม่รวมวางบิล)
+      const productTotals = {};
+      latestOrders.forEach(o => {
+        if (o.isBillingMode) return;
+        o.items.forEach(item => {
+          const groupName = ITEM_GROUP_ALIAS[item.name] || item.name;
+          productTotals[groupName] = (productTotals[groupName] || 0) + item.qty;
+        });
+      });
+
+      const matrixContainer = document.getElementById("summaryProductsMatrix");
+      const prodKeys = Object.keys(productTotals);
+      if (prodKeys.length === 0) {
+        matrixContainer.innerHTML = `<div class="py-3 text-center text-gray-400">ไม่มีข้อมูลสินค้าในช่วงเวลานี้</div>`;
+      } else {
+        matrixContainer.innerHTML = prodKeys.map(k => `
+          <div class="py-2 flex justify-between items-center">
+            <span class="font-medium text-gray-700">${k}</span>
+            <span class="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">${productTotals[k].toLocaleString()}</span>
+          </div>
+        `).join("");
+      }
+
+      // รายการประวัติทั้งหมด
+      const listContainer = document.getElementById("historyListContainer");
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `<div class="bg-white p-6 rounded-xl text-center text-gray-400 text-xs">ไม่พบประวัติออเดอร์</div>`;
+      } else {
+        listContainer.innerHTML = filtered.map(o => {
+          const statusBadge = o.syncStatus === "SUCCESS"
+            ? `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-bold">ส่งแล้ว</span>`
+            : `<span class="text-[10px] bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-bold">รอส่ง</span>`;
+
+          const itemsDesc = o.isBillingMode
+            ? o.items.map(i => `บิลวันที่ ${i.billDate} (${Number(i.amount).toLocaleString()}฿)`).join(", ")
+            : o.items.map(i => `${i.name} x${i.qty}`).join(", ");
+
+          return `
+            <div class="bg-white p-3.5 rounded-xl shadow-sm border border-gray-200 space-y-1.5">
+              <div class="flex justify-between items-start">
+                <div>
+                  <span class="font-bold text-sm text-gray-800">${o.customerName}</span>
+                  <div class="text-[11px] text-gray-400">${o.orderDate} • ${o.orderId}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${statusBadge}
+                  <button onclick="deleteSingleOrder('${o.orderId}')" class="text-red-400 hover:text-red-600 p-1">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="text-xs text-gray-600 bg-gray-50 p-2 rounded-lg">${itemsDesc}</div>
+              <div class="text-right font-bold text-sm text-emerald-700">รวม ${o.totalAmount.toLocaleString()} บาท</div>
+            </div>
+          `;
+        }).join("");
+        lucide.createIcons();
+      }
+    }
+
+    // ==============================================
+    // จัดการรายการสินค้า / ราคา / สลับแท็บ / ตั้งค่า
+    // ==============================================
+    function renderGlobalPriceList() {
+      const container = document.getElementById("globalPriceListContainer");
+      container.innerHTML = products.map((p, idx) => `
+        <div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg border text-xs gap-2">
+          <div class="flex items-center gap-2 flex-1">
+            <input type="checkbox" ${p.visible !== false ? 'checked' : ''} onchange="toggleProductVisible(${idx}, this.checked)" class="w-4 h-4 text-emerald-600 rounded">
+            <span class="font-bold text-gray-800">${p.name}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input type="number" step="0.5" value="${p.price}" onchange="updateGlobalPrice(${idx}, this.value)" class="w-16 p-1 border rounded text-right font-semibold bg-white">
+            <span class="text-gray-500">฿</span>
+            <button onclick="moveProduct(${idx}, -1)" class="p-1 bg-white border rounded hover:bg-gray-100">▲</button>
+            <button onclick="moveProduct(${idx}, 1)" class="p-1 bg-white border rounded hover:bg-gray-100">▼</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function toggleProductVisible(idx, checked) {
+      products[idx].visible = checked;
+      saveStoredProducts();
+      renderProductCards();
+    }
+
+    function updateGlobalPrice(idx, val) {
+      products[idx].price = parseFloat(val) || 0;
+      saveStoredProducts();
+      renderProductCards();
+    }
+
+    function moveProduct(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= products.length) return;
+      const temp = products[idx];
+      products[idx] = products[target];
+      products[target] = temp;
+      saveStoredProducts();
+      renderGlobalPriceList();
+      renderProductCards();
+    }
+
+    function addNewProductPrompt() {
+      const name = prompt("ชื่อสินค้าใหม่:");
+      if (!name || !name.trim()) return;
+      const price = parseFloat(prompt("ราคาตั้งต้น (บาท):", "0")) || 0;
+      products.push({ name: name.trim(), price: price, visible: true });
+      saveStoredProducts();
+      renderGlobalPriceList();
+      renderProductCards();
+    }
+
+    function switchTab(tab) {
+      ['key', 'history', 'price'].forEach(t => {
+        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.add('hidden');
+        const nav = document.getElementById('tabNav' + t.charAt(0).toUpperCase() + t.slice(1));
+        nav.classList.remove('text-emerald-700', 'border-emerald-700');
+        nav.classList.add('text-gray-500', 'border-transparent');
+      });
+      document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+      const activeNav = document.getElementById('tabNav' + tab.charAt(0).toUpperCase() + tab.slice(1));
+      activeNav.classList.remove('text-gray-500', 'border-transparent');
+      activeNav.classList.add('text-emerald-700', 'border-emerald-700');
+
+      if (tab === 'history') renderHistoryAndSummary();
+    }
+
+    function openConfigModal() {
+      document.getElementById("configModal").classList.remove("hidden");
+    }
+
+    function closeConfigModal() {
+      document.getElementById("configModal").classList.add("hidden");
+    }
+
+    function saveConfig() {
+      gasUrl = document.getElementById("gasUrlInput").value.trim();
+      localStorage.setItem("GAS_BANGKAE_URL", gasUrl);
+      closeConfigModal();
+      alert("บันทึก Web App URL เรียบร้อยแล้ว");
+    }
+  </script>
+</body>
+</html>
